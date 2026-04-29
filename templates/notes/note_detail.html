@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ note.title }} - 在线学习笔记系统{% endblock %}
+
+{% block extra_css %}
+{{ form.media }}
+<style>
+    .note-content img {
+        max-width: 100%;
+        height: auto;
+    }
+    .note-content pre {
+        background-color: #f8f9fa;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        overflow-x: auto;
+    }
+    .note-content code {
+        font-family: 'Courier New', monospace;
+    }
+    .markdown-content h1 { font-size: 2rem; margin-bottom: 1rem; }
+    .markdown-content h2 { font-size: 1.5rem; margin-bottom: 0.8rem; }
+    .markdown-content h3 { font-size: 1.25rem; margin-bottom: 0.6rem; }
+    .markdown-content p { margin-bottom: 1rem; line-height: 1.6; }
+    .markdown-content ul, .markdown-content ol { margin-bottom: 1rem; padding-left: 2rem; }
+    .markdown-content li { margin-bottom: 0.5rem; }
+    .markdown-content blockquote {
+        border-left: 4px solid #0d6efd;
+        padding-left: 1rem;
+        margin: 1rem 0;
+        color: #6c757d;
+    }
+    .markdown-content table {
+        width: 100%;
+        margin-bottom: 1rem;
+        border-collapse: collapse;
+    }
+    .markdown-content th, .markdown-content td {
+        border: 1px solid #dee2e6;
+        padding: 0.75rem;
+        text-align: left;
+    }
+    .markdown-content th {
+        background-color: #f8f9fa;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="sidebar p-3">
+                <h6 class="fw-bold mb-3"><i class="bi bi-info-circle me-1"></i>笔记信息</h6>
+                
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item">
+                        <small class="text-muted">创建时间</small>
+                        <p class="mb-0">{{ note.created_at|date:"Y-m-d H:i" }}</p>
+                    </div>
+                    <div class="list-group-item">
+                        <small class="text-muted">修改时间</small>
+                        <p class="mb-0">{{ note.updated_at|date:"Y-m-d H:i" }}</p>
+                    </div>
+                    <div class="list-group-item">
+                        <small class="text-muted">分类</small>
+                        <p class="mb-0">
+                            {% if note.category %}
+                                <span class="badge bg-primary">{{ note.category.name }}</span>
+                            {% else %}
+                                <span class="text-muted">未分类</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="list-group-item">
+                        <small class="text-muted">分享状态</small>
+                        <p class="mb-0">
+                            {% if note.is_shared %}
+                                <span class="badge bg-success">已分享</span>
+                                {% if note.is_public %}
+                                    <span class="badge bg-info ms-1">公开</span>
+                                {% else %}
+                                    <span class="badge bg-secondary ms-1">私有分享</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">未分享</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                
+                {% if note.tags.all %}
+                    <div class="mt-4">
+                        <h6 class="fw-bold mb-2"><i class="bi bi-tags me-1"></i>标签</h6>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for tag in note.tags.all %}
+                                <span class="badge bg-secondary">{{ tag.name }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+                
+                <div class="mt-4 d-grid gap-2">
+                    <a href="{% url 'notes:note_edit' note.pk %}" class="btn btn-primary">
+                        <i class="bi bi-pencil me-2"></i>编辑笔记
+                    </a>
+                    <a href="{% url 'notes:note_share' note.pk %}" class="btn btn-outline-primary">
+                        <i class="bi bi-share me-2"></i>分享笔记
+                    </a>
+                    <a href="{% url 'notes:note_delete' note.pk %}" class="btn btn-outline-danger">
+                        <i class="bi bi-trash me-2"></i>删除笔记
+                    </a>
+                    <a href="{% url 'notes:note_list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>返回列表
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-9">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h1 class="h3 mb-0">{{ note.title }}</h1>
+                    <span class="badge bg-secondary">{{ note.get_format_type_display }}</span>
+                </div>
+                <div class="card-body">
+                    {% if note.format_type == 'markdown' %}
+                        <div id="markdown-content" class="markdown-content"></div>
+                        <textarea id="markdown-source" style="display: none;">{{ note.markdown_content|default:"" }}</textarea>
+                    {% else %}
+                        <div class="note-content">
+                            {{ note.content|safe }}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if note.format_type == 'markdown' %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const source = document.getElementById('markdown-source').value;
+        const target = document.getElementById('markdown-content');
+        if (typeof marked !== 'undefined' && source) {
+            target.innerHTML = marked.parse(source);
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

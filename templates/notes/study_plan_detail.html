@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}{{ plan.title }} - 学习计划详情{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="sidebar p-3">
+                <h6 class="fw-bold mb-3"><i class="bi bi-info-circle me-1"></i>计划信息</h6>
+                
+                <div class="list-group list-group-flush mb-4">
+                    <div class="list-group-item">
+                        <small class="text-muted">状态</small>
+                        <p class="mb-0">
+                            {% if plan.status == 'pending' %}
+                                <span class="badge bg-primary">进行中</span>
+                            {% elif plan.status == 'completed' %}
+                                <span class="badge bg-success">已完成</span>
+                            {% else %}
+                                <span class="badge bg-secondary">已取消</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="list-group-item">
+                        <small class="text-muted">优先级</small>
+                        <p class="mb-0">
+                            <span class="badge 
+                                {% if plan.priority == 'high' %}bg-danger
+                                {% elif plan.priority == 'medium' %}bg-warning
+                                {% else %}bg-secondary{% endif %}">
+                                {{ plan.get_priority_display }}
+                            </span>
+                        </p>
+                    </div>
+                    <div class="list-group-item">
+                        <small class="text-muted">开始日期</small>
+                        <p class="mb-0">{{ plan.start_date|date:"Y-m-d" }}</p>
+                    </div>
+                    <div class="list-group-item">
+                        <small class="text-muted">结束日期</small>
+                        <p class="mb-0">{{ plan.end_date|date:"Y-m-d"|default:"无" }}</p>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <h6 class="fw-bold mb-2"><i class="bi bi-clock me-1"></i>学习进度</h6>
+                    <form method="post" action="{% url 'notes:study_plan_update_progress' plan.id %}">
+                        {% csrf_token %}
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="text-muted">已完成</span>
+                                <span class="fw-bold">{{ plan.completed_hours }} / {{ plan.target_hours }} 小时</span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar 
+                                    {% if plan.status == 'completed' %}bg-success
+                                    {% elif plan.progress_percentage >= 75 %}bg-success
+                                    {% elif plan.progress_percentage >= 50 %}bg-warning
+                                    {% else %}bg-primary{% endif %}" 
+                                     role="progressbar" 
+                                     style="width: {{ plan.progress_percentage }}%;">
+                                    {{ plan.progress_percentage }}%
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            {% render_field progress_form.completed_hours class+="form-control form-control-sm" placeholder="已完成小时数" %}
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <i class="bi bi-check-lg me-1"></i>更新进度
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#editPlanModal">
+                        <i class="bi bi-pencil me-2"></i>编辑计划
+                    </button>
+                    <button type="button" class="btn btn-outline-danger"
+                            data-bs-toggle="modal"
+                            data-bs-target="#deletePlanModal">
+                        <i class="bi bi-trash me-2"></i>删除计划
+                    </button>
+                    <a href="{% url 'notes:study_plan_list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>返回列表
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-9">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0">{{ plan.title }}</h1>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-card-text me-1"></i>计划描述</h6>
+                </div>
+                <div class="card-body">
+                    {% if plan.description %}
+                        {{ plan.description|linebreaks }}
+                    {% else %}
+                        <p class="text-muted">暂无描述</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="bi bi-journal-text me-1"></i>关联笔记</h6>
+                    <span class="badge bg-secondary">{{ plan.notes.count }} 篇笔记</span>
+                </div>
+                <div class="card-body">
+                    {% if plan.notes.all %}
+                        <div class="list-group list-group-flush">
+                            {% for note in plan.notes.all %}
+                                <a href="{% url 'notes:note_detail' note.pk %}" 
+                                   class="list-group-item list-group-item-action">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">{{ note.title }}</h6>
+                                        <small class="text-muted">{{ note.updated_at|date:"Y-m-d H:i" }}</small>
+                                    </div>
+                                    <p class="mb-1 text-muted" style="font-size: 0.875rem;">
+                                        {{ note.content|striptags|truncatechars:100 }}
+                                    </p>
+                                    {% if note.tags.all %}
+                                        <div class="mt-2">
+                                            {% for tag in note.tags.all|slice:":3" %}
+                                                <span class="badge bg-secondary me-1">{{ tag.name }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-3">
+                            <i class="bi bi-file-earmark text-muted" style="font-size: 2rem;"></i>
+                            <p class="text-muted mt-2 mb-0">还没有关联笔记</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editPlanModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">编辑学习计划</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'notes:study_plan_edit' plan.id %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">计划标题</label>
+                        <input type="text" name="title" class="form-control" 
+                               value="{{ plan.title }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">计划描述</label>
+                        <textarea name="description" class="form-control" rows="3">{{ plan.description }}</textarea>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">开始日期</label>
+                            <input type="date" name="start_date" class="form-control"
+                                   value="{{ plan.start_date|date:'Y-m-d' }}">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">结束日期</label>
+                            <input type="date" name="end_date" class="form-control"
+                                   value="{{ plan.end_date|date:'Y-m-d'|default:'' }}">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label class="form-label">优先级</label>
+                            <select name="priority" class="form-select">
+                                <option value="low" {% if plan.priority == 'low' %}selected{% endif %}>低</option>
+                                <option value="medium" {% if plan.priority == 'medium' %}selected{% endif %}>中</option>
+                                <option value="high" {% if plan.priority == 'high' %}selected{% endif %}>高</option>
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label">状态</label>
+                            <select name="status" class="form-select">
+                                <option value="pending" {% if plan.status == 'pending' %}selected{% endif %}>进行中</option>
+                                <option value="completed" {% if plan.status == 'completed' %}selected{% endif %}>已完成</option>
+                                <option value="cancelled" {% if plan.status == 'cancelled' %}selected{% endif %}>已取消</option>
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label">目标小时数</label>
+                            <input type="number" name="target_hours" class="form-control" min="0"
+                                   value="{{ plan.target_hours }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deletePlanModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'notes:study_plan_delete' plan.id %}">
+                {% csrf_token %}
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">确认删除</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>确定要删除学习计划 "<strong>{{ plan.title }}</strong>" 吗？</p>
+                    <p class="text-muted small">此操作不会删除关联的笔记。</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-danger">确认删除</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
