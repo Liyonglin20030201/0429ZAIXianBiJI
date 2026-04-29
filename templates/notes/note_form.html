@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}{% if note %}编辑笔记{% else %}新建笔记{% endif %} - 在线学习笔记系统{% endblock %}
+
+{% block extra_css %}
+{{ form.media }}
+<style>
+    .format-tabs .nav-link {
+        color: #6c757d;
+    }
+    .format-tabs .nav-link.active {
+        color: #0d6efd;
+        background-color: #e7f1ff;
+    }
+    .toolbar-sticky {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background-color: white;
+        border-bottom: 1px solid #dee2e6;
+        padding: 1rem 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="toolbar-sticky mb-4">
+                <div class="container-fluid">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h1 class="h3 mb-0">
+                                <i class="bi bi-journal-text me-2"></i>
+                                {% if note %}编辑笔记{% else %}新建笔记{% endif %}
+                            </h1>
+                        </div>
+                        <div class="btn-group">
+                            <button type="submit" form="note-form" class="btn btn-primary">
+                                <i class="bi bi-save me-2"></i>保存
+                            </button>
+                            <a href="{% if note %}{% url 'notes:note_detail' note.pk %}{% else %}{% url 'notes:note_list' %}{% endif %}" 
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-x-lg me-2"></i>取消
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <form id="note-form" method="post" novalidate>
+                {% csrf_token %}
+                
+                <div class="row">
+                    <div class="col-md-9">
+                        <div class="card mb-4">
+                            <div class="card-body">
+                                <div class="mb-4">
+                                    <label for="{{ form.title.id_for_label }}" class="form-label fw-bold">
+                                        标题 <span class="text-danger">*</span>
+                                    </label>
+                                    {% if form.title.errors %}
+                                        {% render_field form.title class+="form-control is-invalid" %}
+                                        {% for error in form.title.errors %}
+                                            <div class="invalid-feedback">{{ error }}</div>
+                                        {% endfor %}
+                                    {% else %}
+                                        {% render_field form.title class+="form-control form-control-lg" %}
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">内容格式</label>
+                                    <ul class="nav nav-tabs format-tabs mb-3" id="formatTabs" role="tablist">
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link {% if form.format_type.value == 'rich' or not form.format_type.value %}active{% endif %}" 
+                                                    id="rich-tab" data-bs-toggle="tab" data-bs-target="#rich" 
+                                                    type="button" role="tab" aria-controls="rich">
+                                                <i class="bi bi-type-bold me-1"></i>富文本
+                                            </button>
+                                        </li>
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link {% if form.format_type.value == 'markdown' %}active{% endif %}" 
+                                                    id="markdown-tab" data-bs-toggle="tab" data-bs-target="#markdown" 
+                                                    type="button" role="tab" aria-controls="markdown">
+                                                <i class="bi bi-code-slash me-1"></i>Markdown
+                                            </button>
+                                        </li>
+                                    </ul>
+                                    
+                                    {% render_field form.format_type style="display: none;" %}
+                                    
+                                    <div class="tab-content" id="formatTabsContent">
+                                        <div class="tab-pane fade {% if form.format_type.value == 'rich' or not form.format_type.value %}show active{% endif %}" 
+                                             id="rich" role="tabpanel" aria-labelledby="rich-tab">
+                                            <div class="mb-3">
+                                                {% if form.content.errors %}
+                                                    {% render_field form.content class+="is-invalid" %}
+                                                    {% for error in form.content.errors %}
+                                                        <div class="invalid-feedback">{{ error }}</div>
+                                                    {% endfor %}
+                                                {% else %}
+                                                    {% render_field form.content %}
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <div class="tab-pane fade {% if form.format_type.value == 'markdown' %}show active{% endif %}" 
+                                             id="markdown" role="tabpanel" aria-labelledby="markdown-tab">
+                                            <div class="mb-3">
+                                                <label class="form-label text-muted small">支持标准Markdown语法</label>
+                                                {% if form.markdown_content.errors %}
+                                                    {% render_field form.markdown_content class+="form-control is-invalid" %}
+                                                    {% for error in form.markdown_content.errors %}
+                                                        <div class="invalid-feedback">{{ error }}</div>
+                                                    {% endfor %}
+                                                {% else %}
+                                                    {% render_field form.markdown_content class+="form-control" %}
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h6 class="fw-bold mb-0"><i class="bi bi-gear me-1"></i>笔记设置</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label for="{{ form.category.id_for_label }}" class="form-label">分类</label>
+                                    {% render_field form.category class+="form-select" %}
+                                    <small class="text-muted">选择一个分类来组织笔记</small>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.tags.id_for_label }}" class="form-label">标签</label>
+                                    {% render_field form.tags class+="form-select" %}
+                                    <small class="text-muted">按住 Ctrl 选择多个标签</small>
+                                </div>
+                                
+                                <hr>
+                                
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        {% render_field form.is_shared class+="form-check-input" %}
+                                        <label class="form-check-label" for="{{ form.is_shared.id_for_label }}">
+                                            分享此笔记
+                                        </label>
+                                    </div>
+                                    <small class="text-muted">生成可分享的链接</small>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        {% render_field form.is_public class+="form-check-input" %}
+                                        <label class="form-check-label" for="{{ form.is_public.id_for_label }}">
+                                            设为公开
+                                        </label>
+                                    </div>
+                                    <small class="text-muted">任何人都可通过链接访问</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-save me-2"></i>保存笔记
+                                    </button>
+                                    <a href="{% if note %}{% url 'notes:note_detail' note.pk %}{% else %}{% url 'notes:note_list' %}{% endif %}" 
+                                       class="btn btn-outline-secondary">
+                                        取消
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const richTab = document.getElementById('rich-tab');
+        const markdownTab = document.getElementById('markdown-tab');
+        const formatTypeInput = document.getElementById('{{ form.format_type.id_for_label }}');
+        
+        richTab.addEventListener('click', function() {
+            formatTypeInput.value = 'rich';
+        });
+        
+        markdownTab.addEventListener('click', function() {
+            formatTypeInput.value = 'markdown';
+        });
+    });
+</script>
+{% endblock %}

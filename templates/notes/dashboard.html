@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+
+{% block title %}仪表板 - 在线学习笔记系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="sidebar p-3">
+                <h5 class="mb-3 fw-bold">导航</h5>
+                <nav class="nav flex-column">
+                    <a class="nav-link active" href="{% url 'notes:dashboard' %}">
+                        <i class="bi bi-speedometer2 me-2"></i>仪表板
+                    </a>
+                    <a class="nav-link" href="{% url 'notes:note_list' %}">
+                        <i class="bi bi-file-text me-2"></i>我的笔记
+                    </a>
+                    <a class="nav-link" href="{% url 'notes:study_plan_list' %}">
+                        <i class="bi bi-calendar-check me-2"></i>学习计划
+                    </a>
+                    <a class="nav-link" href="{% url 'notes:category_list' %}">
+                        <i class="bi bi-folder me-2"></i>分类管理
+                    </a>
+                    <a class="nav-link" href="{% url 'notes:tag_list' %}">
+                        <i class="bi bi-tags me-2"></i>标签管理
+                    </a>
+                </nav>
+            </div>
+        </div>
+        
+        <div class="col-md-9">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0">欢迎回来，{{ user.username }}!</h1>
+                <a href="{% url 'notes:note_create' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-2"></i>新建笔记
+                </a>
+            </div>
+            
+            <div class="row g-4 mb-4">
+                <div class="col-md-3">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title text-white-50">总笔记数</h6>
+                                    <h3 class="mb-0">{{ total_notes }}</h3>
+                                </div>
+                                <i class="bi bi-journal-text" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title text-white-50">分类数</h6>
+                                    <h3 class="mb-0">{{ total_categories }}</h3>
+                                </div>
+                                <i class="bi bi-folder-fill" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title text-white-50">标签数</h6>
+                                    <h3 class="mb-0">{{ total_tags }}</h3>
+                                </div>
+                                <i class="bi bi-tags-fill" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title text-white-50">进行中计划</h6>
+                                    <h3 class="mb-0">{{ active_plans|length }}</h3>
+                                </div>
+                                <i class="bi bi-calendar-check-fill" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>最近笔记</h5>
+                            <a href="{% url 'notes:note_list' %}" class="btn btn-sm btn-outline-primary">查看全部</a>
+                        </div>
+                        <div class="card-body">
+                            {% if recent_notes %}
+                                <div class="list-group list-group-flush">
+                                    {% for note in recent_notes %}
+                                        <a href="{% url 'notes:note_detail' note.pk %}" class="list-group-item list-group-item-action">
+                                            <div class="d-flex w-100 justify-content-between">
+                                                <h6 class="mb-1">{{ note.title }}</h6>
+                                                <small class="text-muted">{{ note.updated_at|date:"Y-m-d H:i" }}</small>
+                                            </div>
+                                            <p class="mb-1 text-muted" style="font-size: 0.875rem;">
+                                                {{ note.content|striptags|truncatechars:100 }}
+                                            </p>
+                                            {% if note.tags.all %}
+                                                <div class="mt-2">
+                                                    {% for tag in note.tags.all|slice:":3" %}
+                                                        <span class="badge bg-secondary me-1">{{ tag.name }}</span>
+                                                    {% endfor %}
+                                                </div>
+                                            {% endif %}
+                                        </a>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5">
+                                    <i class="bi bi-file-text text-muted" style="font-size: 3rem;"></i>
+                                    <p class="text-muted mt-3">还没有笔记，开始创建您的第一篇笔记吧！</p>
+                                    <a href="{% url 'notes:note_create' %}" class="btn btn-primary">
+                                        <i class="bi bi-plus-lg me-2"></i>创建笔记
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="bi bi-calendar2-check me-2"></i>进行中计划</h5>
+                            <a href="{% url 'notes:study_plan_list' %}" class="btn btn-sm btn-outline-primary">查看全部</a>
+                        </div>
+                        <div class="card-body">
+                            {% if active_plans %}
+                                <div class="list-group list-group-flush">
+                                    {% for plan in active_plans %}
+                                        <a href="{% url 'notes:study_plan_detail' plan.pk %}" class="list-group-item list-group-item-action">
+                                            <h6 class="mb-1">{{ plan.title }}</h6>
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <small class="text-muted">截止: {{ plan.end_date|date:"Y-m-d"|default:"无截止日期" }}</small>
+                                                <span class="badge bg-primary">{{ plan.progress_percentage }}%</span>
+                                            </div>
+                                            <div class="progress mt-2" style="height: 5px;">
+                                                <div class="progress-bar" role="progressbar" style="width: {{ plan.progress_percentage }}%;"></div>
+                                            </div>
+                                        </a>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5">
+                                    <i class="bi bi-calendar-x text-muted" style="font-size: 3rem;"></i>
+                                    <p class="text-muted mt-3">还没有学习计划</p>
+                                    <a href="{% url 'notes:study_plan_list' %}" class="btn btn-primary">
+                                        <i class="bi bi-plus-lg me-2"></i>创建计划
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
