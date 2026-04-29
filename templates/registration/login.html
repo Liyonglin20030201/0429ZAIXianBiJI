@@ -47,7 +47,17 @@
                     
                     <hr class="my-4">
                     
-                    <div class="text-center">
+                    <div class="text-center small">
+                        <p class="mb-2">
+                            <a href="{% url 'notes:password_reset_request' %}" class="text-decoration-none">
+                                <i class="bi bi-key me-1"></i>忘记密码？
+                            </a>
+                        </p>
+                        <p class="mb-2">
+                            <a href="{% url 'notes:resend_verification' %}" class="text-decoration-none">
+                                <i class="bi bi-envelope me-1"></i>重新发送验证邮件？
+                            </a>
+                        </p>
                         <p class="mb-0">还没有账户？
                             <a href="{% url 'register' %}" class="text-primary fw-bold">立即注册</a>
                         </p>

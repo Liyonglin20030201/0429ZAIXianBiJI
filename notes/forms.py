@@ -1,8 +1,21 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
+from django.contrib.auth.forms import UserCreationForm, AuthenticationForm, SetPasswordForm, PasswordResetForm
 from django.contrib.auth.models import User
-from .models import Note, Category, Tag, StudyPlan
+from django.utils import timezone
+from datetime import timedelta
+from .models import Note, Category, Tag, StudyPlan, NoteShare
 from ckeditor.widgets import CKEditorWidget
+
+
+class EmailAuthenticationForm(AuthenticationForm):
+    username = forms.CharField(
+        label='用户名/邮箱',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': '请输入用户名或邮箱'})
+    )
+    password = forms.CharField(
+        label='密码',
+        widget=forms.PasswordInput(attrs={'class': 'form-control'})
+    )
 
 
 class UserRegisterForm(UserCreationForm):
@@ -164,3 +177,104 @@ class SearchForm(forms.Form):
         if user:
             self.fields['category'].queryset = Category.objects.filter(user=user)
             self.fields['tag'].queryset = Tag.objects.filter(user=user)
+
+
+class NoteShareForm(forms.ModelForm):
+    EXPIRY_CHOICES = [
+        (None, '永不过期'),
+        (1, '1小时'),
+        (24, '1天'),
+        (168, '7天'),
+        (720, '30天'),
+    ]
+    
+    expiry_hours = forms.ChoiceField(
+        label='有效期',
+        choices=EXPIRY_CHOICES,
+        required=False,
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    share_password = forms.CharField(
+        label='访问密码',
+        required=False,
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '留空则无需密码'})
+    )
+    share_password_confirm = forms.CharField(
+        label='确认密码',
+        required=False,
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '再次输入密码'})
+    )
+    
+    class Meta:
+        model = NoteShare
+        fields = []
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.expires_at:
+            now = timezone.now()
+            delta = self.instance.expires_at - now
+            hours = int(delta.total_seconds() // 3600)
+            for choice in self.EXPIRY_CHOICES:
+                if choice[0] and hours <= choice[0]:
+                    self.fields['expiry_hours'].initial = choice[0]
+                    break
+    
+    def clean(self):
+        cleaned_data = super().clean()
+        password = cleaned_data.get('share_password')
+        password_confirm = cleaned_data.get('share_password_confirm')
+        
+        if password or password_confirm:
+            if not password:
+                self.add_error('share_password', '请输入密码')
+            elif not password_confirm:
+                self.add_error('share_password_confirm', '请确认密码')
+            elif password != password_confirm:
+                self.add_error('share_password_confirm', '两次输入的密码不一致')
+        
+        return cleaned_data
+    
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        
+        expiry_hours = self.cleaned_data.get('expiry_hours')
+        if expiry_hours:
+            instance.expires_at = timezone.now() + timedelta(hours=int(expiry_hours))
+        else:
+            instance.expires_at = None
+        
+        password = self.cleaned_data.get('share_password')
+        instance.set_password(password)
+        
+        if commit:
+            instance.save()
+        return instance
+
+
+class ShareAccessForm(forms.Form):
+    password = forms.CharField(
+        label='访问密码',
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '请输入访问密码'})
+    )
+
+
+class PasswordResetRequestForm(PasswordResetForm):
+    email = forms.EmailField(
+        label='邮箱',
+        max_length=254,
+        widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': '请输入注册时的邮箱'})
+    )
+
+
+class PasswordResetConfirmForm(SetPasswordForm):
+    new_password1 = forms.CharField(
+        label='新密码',
+        widget=forms.PasswordInput(attrs={'class': 'form-control'}),
+        strip=False,
+    )
+    new_password2 = forms.CharField(
+        label='确认新密码',
+        strip=False,
+        widget=forms.PasswordInput(attrs={'class': 'form-control'}),
+    )

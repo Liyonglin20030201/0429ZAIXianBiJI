@@ -9,15 +9,30 @@
         <div class="col-md-3">
             <div class="sidebar p-3">
                 <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle me-1"></i>添加标签</h6>
-                <form method="post" action="{% url 'notes:tag_create' %}">
+                <form method="post">
                     {% csrf_token %}
+                    <input type="hidden" name="create_tag" value="1">
                     <div class="mb-3">
                         <label class="form-label small">标签名称</label>
-                        {% render_field form.name class+="form-control" placeholder="输入标签名称" %}
+                        {% if create_form.name.errors %}
+                            {% render_field create_form.name class+="form-control is-invalid" placeholder="输入标签名称" %}
+                            {% for error in create_form.name.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        {% else %}
+                            {% render_field create_form.name class+="form-control" placeholder="输入标签名称" %}
+                        {% endif %}
                     </div>
                     <div class="mb-3">
                         <label class="form-label small">标签颜色</label>
-                        {% render_field form.color class+="form-control form-control-color" %}
+                        {% if create_form.color.errors %}
+                            {% render_field create_form.color class+="form-control form-control-color is-invalid" %}
+                            {% for error in create_form.color.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        {% else %}
+                            {% render_field create_form.color class+="form-control form-control-color" %}
+                        {% endif %}
                         <small class="text-muted">选择标签的显示颜色</small>
                     </div>
                     <div class="d-grid">
@@ -76,8 +91,10 @@
                                 <div class="modal fade" id="editTagModal{{ tag.id }}" tabindex="-1">
                                     <div class="modal-dialog">
                                         <div class="modal-content">
-                                            <form method="post" action="{% url 'notes:tag_edit' tag.id %}">
+                                            <form method="post">
                                                 {% csrf_token %}
+                                                <input type="hidden" name="edit_tag" value="1">
+                                                <input type="hidden" name="tag_id" value="{{ tag.id }}">
                                                 <div class="modal-header">
                                                     <h5 class="modal-title">编辑标签</h5>
                                                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -85,8 +102,18 @@
                                                 <div class="modal-body">
                                                     <div class="mb-3">
                                                         <label class="form-label">标签名称</label>
-                                                        <input type="text" name="name" class="form-control"
-                                                               value="{{ tag.name }}" required>
+                                                        {% with edit_form=edit_forms|default:{} %}
+                                                            {% if edit_form.errors %}
+                                                                <input type="text" name="name" class="form-control is-invalid"
+                                                                       value="{{ tag.name }}" required>
+                                                                {% for error in edit_form.errors %}
+                                                                    <div class="invalid-feedback d-block">{{ error }}</div>
+                                                                {% endfor %}
+                                                            {% else %}
+                                                                <input type="text" name="name" class="form-control"
+                                                                       value="{{ tag.name }}" required>
+                                                            {% endif %}
+                                                        {% endwith %}
                                                     </div>
                                                     <div class="mb-3">
                                                         <label class="form-label">标签颜色</label>

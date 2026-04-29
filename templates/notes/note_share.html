@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load widget_tweaks %}
 
 {% block title %}分享笔记 - 在线学习笔记系统{% endblock %}
 
@@ -18,13 +19,24 @@
                     
                     <div class="mb-4">
                         <h6 class="text-muted mb-2">分享状态</h6>
-                        <div class="d-flex align-items-center">
+                        <div class="d-flex align-items-center flex-wrap gap-2">
                             {% if note.is_shared %}
-                                <span class="badge bg-success me-2">已分享</span>
-                                {% if note.is_public %}
-                                    <span class="badge bg-info">公开 - 任何人可访问</span>
-                                {% else %}
-                                    <span class="badge bg-secondary">私有分享 - 仅知道链接可访问</span>
+                                <span class="badge bg-success">已分享</span>
+                                {% if share_info %}
+                                    {% if share_info.share_password %}
+                                        <span class="badge bg-warning"><i class="bi bi-lock me-1"></i>有密码保护</span>
+                                    {% endif %}
+                                    {% if share_info.expires_at %}
+                                        <span class="badge bg-info">
+                                            <i class="bi bi-clock me-1"></i>
+                                            {% if share_info.is_expired %}
+                                                已过期
+                                            {% else %}
+                                                有效期至: {{ share_info.expires_at|date:"Y-m-d H:i" }}
+                                            {% endif %}
+                                        </span>
+                                    {% endif %}
+                                    <span class="badge bg-secondary">访问次数: {{ share_info.access_count }}</span>
                                 {% endif %}
                             {% else %}
                                 <span class="badge bg-secondary">未分享</span>
@@ -48,19 +60,74 @@
                         </div>
                     {% endif %}
                     
-                    <div class="alert alert-info">
-                        <h6 class="alert-heading fw-bold"><i class="bi bi-info-circle me-1"></i>如何分享笔记</h6>
-                        <ol class="mb-0 small">
-                            <li>编辑笔记时，勾选"分享此笔记"选项</li>
-                            <li>可选：勾选"设为公开"让任何人都可访问</li>
-                            <li>保存笔记后，再次进入此页面获取分享链接</li>
-                            <li>将链接发送给需要查看的用户</li>
-                        </ol>
+                    <hr>
+                    
+                    <div class="mb-4">
+                        <h6 class="text-muted mb-3"><i class="bi bi-gear me-1"></i>分享设置</h6>
+                        <form method="post" novalidate>
+                            {% csrf_token %}
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="{{ form.expiry_hours.id_for_label }}" class="form-label">
+                                        <i class="bi bi-clock me-1"></i>有效期
+                                    </label>
+                                    {% if form.expiry_hours.errors %}
+                                        {% render_field form.expiry_hours class+="form-select is-invalid" %}
+                                        {% for error in form.expiry_hours.errors %}
+                                            <div class="invalid-feedback">{{ error }}</div>
+                                        {% endfor %}
+                                    {% else %}
+                                        {% render_field form.expiry_hours class+="form-select" %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div class="alert alert-info small mb-3">
+                                <i class="bi bi-info-circle me-1"></i>
+                                设置访问密码后，访问者需要输入密码才能查看笔记。留空则无需密码。
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="{{ form.share_password.id_for_label }}" class="form-label">
+                                        <i class="bi bi-lock me-1"></i>访问密码（可选）
+                                    </label>
+                                    {% if form.share_password.errors %}
+                                        {% render_field form.share_password class+="form-control is-invalid" %}
+                                        {% for error in form.share_password.errors %}
+                                            <div class="invalid-feedback">{{ error }}</div>
+                                        {% endfor %}
+                                    {% else %}
+                                        {% render_field form.share_password class+="form-control" %}
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="{{ form.share_password_confirm.id_for_label }}" class="form-label">
+                                        <i class="bi bi-lock me-1"></i>确认密码
+                                    </label>
+                                    {% if form.share_password_confirm.errors %}
+                                        {% render_field form.share_password_confirm class+="form-control is-invalid" %}
+                                        {% for error in form.share_password_confirm.errors %}
+                                            <div class="invalid-feedback">{{ error }}</div>
+                                        {% endfor %}
+                                    {% else %}
+                                        {% render_field form.share_password_confirm class+="form-control" %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-save me-2"></i>保存分享设置
+                                </button>
+                            </div>
+                        </form>
                     </div>
                     
                     <div class="d-flex gap-3">
-                        <a href="{% url 'notes:note_edit' note.pk %}" class="btn btn-primary">
-                            <i class="bi bi-pencil me-2"></i>编辑分享设置
+                        <a href="{% url 'notes:note_edit' note.pk %}" class="btn btn-outline-primary">
+                            <i class="bi bi-pencil me-2"></i>编辑笔记
                         </a>
                         <a href="{% url 'notes:note_detail' note.pk %}" class="btn btn-outline-secondary">
                             <i class="bi bi-arrow-left me-2"></i>返回笔记

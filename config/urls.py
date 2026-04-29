@@ -8,7 +8,7 @@ from notes import views as notes_views
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('ckeditor/', include('ckeditor_uploader.urls')),
-    path('login/', auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),
+    path('login/', notes_views.custom_login, name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('register/', notes_views.register, name='register'),
     path('', include('notes.urls', namespace='notes')),

@@ -5,6 +5,10 @@ app_name = 'notes'
 
 urlpatterns = [
     path('', views.dashboard, name='dashboard'),
+    path('verify-email/<uuid:token>/', views.verify_email, name='verify_email'),
+    path('password-reset/', views.password_reset_request, name='password_reset_request'),
+    path('password-reset/<uuid:token>/', views.password_reset_confirm, name='password_reset_confirm'),
+    path('resend-verification/', views.resend_verification, name='resend_verification'),
     path('notes/', views.note_list, name='note_list'),
     path('notes/<int:pk>/', views.note_detail, name='note_detail'),
     path('notes/create/', views.note_create, name='note_create'),

@@ -9,10 +9,19 @@
         <div class="col-md-3">
             <div class="sidebar p-3">
                 <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle me-1"></i>添加分类</h6>
-                <form method="post" action="{% url 'notes:category_create' %}">
+                <form method="post">
                     {% csrf_token %}
+                    <input type="hidden" name="create_category" value="1">
                     <div class="mb-3">
-                        {% render_field form.name class+="form-control" placeholder="输入分类名称" %}
+                        <label class="form-label small">分类名称</label>
+                        {% if create_form.name.errors %}
+                            {% render_field create_form.name class+="form-control is-invalid" placeholder="输入分类名称" %}
+                            {% for error in create_form.name.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        {% else %}
+                            {% render_field create_form.name class+="form-control" placeholder="输入分类名称" %}
+                        {% endif %}
                     </div>
                     <div class="d-grid">
                         <button type="submit" class="btn btn-primary">
@@ -61,8 +70,10 @@
                             <div class="modal fade" id="editCategoryModal{{ category.id }}" tabindex="-1">
                                 <div class="modal-dialog">
                                     <div class="modal-content">
-                                        <form method="post" action="{% url 'notes:category_edit' category.id %}">
+                                        <form method="post">
                                             {% csrf_token %}
+                                            <input type="hidden" name="edit_category" value="1">
+                                            <input type="hidden" name="category_id" value="{{ category.id }}">
                                             <div class="modal-header">
                                                 <h5 class="modal-title">编辑分类</h5>
                                                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -70,8 +81,18 @@
                                             <div class="modal-body">
                                                 <div class="mb-3">
                                                     <label class="form-label">分类名称</label>
-                                                    <input type="text" name="name" class="form-control" 
-                                                           value="{{ category.name }}" required>
+                                                    {% with edit_form=edit_forms|default:{} %}
+                                                        {% if edit_form.errors %}
+                                                            <input type="text" name="name" class="form-control is-invalid" 
+                                                                   value="{{ category.name }}" required>
+                                                            {% for error in edit_form.errors %}
+                                                                <div class="invalid-feedback d-block">{{ error }}</div>
+                                                            {% endfor %}
+                                                        {% else %}
+                                                            <input type="text" name="name" class="form-control" 
+                                                                   value="{{ category.name }}" required>
+                                                        {% endif %}
+                                                    {% endwith %}
                                                 </div>
                                             </div>
                                             <div class="modal-footer">

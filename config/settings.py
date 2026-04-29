@@ -106,3 +106,16 @@ CKEDITOR_CONFIGS = {
 }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+EMAIL_HOST = 'smtp.example.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'your-email@example.com'
+EMAIL_HOST_PASSWORD = 'your-email-password'
+DEFAULT_FROM_EMAIL = '在线学习笔记系统 <noreply@example.com>'
+
+AUTHENTICATION_BACKENDS = [
+    'notes.backends.EmailOrUsernameBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
